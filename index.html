@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ICT Sniper • Gamified Course</title>
+  <style>
+    /* ======== Theme: Green • Ocean Blue • Sand ======== */
+    :root{
+      --bg1:#05161a;               /* deep ocean */
+      --bg2:#07232b;               /* darker ocean */
+      --panel:#0a2a33cc;           /* glass panel */
+      --text:#eaf7f6;              /* light */
+      --muted:#a7c4c9;             /* muted */
+      --brand:#10b981;             /* emerald green */
+      --brand-2:#0ea5e9;           /* ocean blue */
+      --sand:#e9d8a6;              /* sand */
+      --ok:#16a34a;                /* green */
+      --warn:#f59e0b;              /* amber */
+      --bad:#ef4444;               /* red */
+      --shadow: 0 14px 40px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; color:var(--text);
+      background:
+        radial-gradient(1200px 800px at 10% -10%, #083a46 0%, #05161a 60%),
+        radial-gradient(1200px 800px at 110% 10%, #0b3b52 0%, #05161a 60%),
+        #05161a;
+      font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji;
+      overflow:hidden;
+    }
+    .sand-band{position:fixed; inset:auto 0 0 0; height:10px; background:linear-gradient(90deg, var(--sand), #ffe8b6, var(--sand)); opacity:.6}
+
+    .app{display:grid; grid-template-columns: 320px 1fr; gap:18px; height:100vh; padding:18px}
+    .panel{background:var(--panel); border:1px solid #274d59; border-radius:var(--radius); box-shadow:var(--shadow); backdrop-filter:saturate(115%) blur(6px)}
+    .left{display:flex; flex-direction:column; overflow:auto}
+    .right{display:grid; grid-template-rows:auto 1fr; overflow:hidden}
+
+    .brandbar{display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #274d59}
+    .logo{display:flex; align-items:center; gap:12px}
+    .logo svg{width:28px; height:28px}
+    .tag{font-size:12px; color:var(--sand)}
+
+    .xp{display:flex; align-items:center; gap:10px}
+    .xp .bar{position:relative; width:170px; height:10px; background:#0b2a33; border-radius:999px; overflow:hidden}
+    .xp .fill{position:absolute; inset:0; width:0; background:linear-gradient(90deg, var(--brand), var(--brand-2));}
+    .xp .val{font-weight:700}
+
+    .modlist{padding:10px 10px 2px}
+    .mod{display:flex; gap:12px; padding:12px; margin:10px 0; background:#06232b; border:1px solid #274d59; border-radius:12px; cursor:pointer; transition: transform .12s ease, background .2s}
+    .mod:hover{transform:translateY(-1px)}
+    .mod.locked{opacity:.55; cursor:not-allowed}
+    .mod.active{outline:2px solid var(--brand)}
+    .mod .badge{width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg, #0d3542, #061c22); display:grid; place-items:center}
+    .mod .txt{flex:1}
+    .mod .txt .title{font-weight:800}
+    .mod .txt .sub{font-size:12px; color:var(--muted)}
+
+    .toolbar{display:flex; gap:8px; padding:10px 12px; border-bottom:1px solid #274d59; align-items:center}
+    .toolbar button, .pill{
+      background:#07232b; border:1px solid #2d5460; color:var(--text); padding:10px 12px; border-radius:12px; cursor:pointer;
+      font-weight:700; transition: transform .08s ease, background .2s, border .2s; user-select:none
+    }
+    .toolbar button:hover{transform: translateY(-1px); background:#08303b}
+    .pill.badge{background:#0b2a33; border-color:#446b76}
+    .spacer{flex:1}
+
+    .content{overflow:auto; padding:16px}
+
+    .card{background:#06232b; border:1px solid #274d59; border-radius:14px; padding:16px; margin:14px 0}
+    .card h2{margin:0 0 8px}
+    .muted{color:var(--muted)}
+    .grid{display:grid; gap:14px}
+    @media (min-width: 1000px){ .grid.cols-2{ grid-template-columns: 1fr 1fr; } .grid.cols-3{grid-template-columns: repeat(3,1fr);} }
+
+    .tabs{display:flex; gap:6px; margin:10px 0 12px; flex-wrap:wrap}
+    .tab{padding:8px 10px; border-radius:10px; border:1px solid #2d5460; cursor:pointer; background:#07232b}
+    .tab.active{border-color:var(--brand-2); box-shadow:0 0 0 2px #0ea5e940 inset}
+
+    .checklist li{display:flex; align-items:flex-start; gap:10px; margin:10px 0}
+    .checklist input{margin-top:3px}
+
+    .quiz .q{margin:14px 0}
+    .choice{display:flex; gap:8px; padding:8px; border:1px solid #2d5460; border-radius:10px; margin:8px 0; cursor:pointer; background:#082c36}
+    .choice.correct{border-color:var(--ok)}
+    .choice.wrong{border-color:var(--bad)}
+
+    .achv{display:flex; gap:10px; align-items:center; margin:8px 0}
+    .achv .ico{width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(135deg, #0d3542, #061c22); border:1px solid #2d5460}
+    .achv.locked{opacity:.5}
+
+    .notice{padding:12px; border:1px dashed #3a6b78; border-radius:12px; color:#cff7ff}
+    .progress{height:10px; background:#0b2a33; border-radius:999px; overflow:hidden}
+    .progress > div{height:100%; width:0; background:linear-gradient(90deg, var(--ok), var(--brand-2));}
+
+    .kbd{font:12px ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace; padding:2px 6px; border-radius:6px; border:1px solid #2d5460; background:#072f3a}
+    .link{color:#a7e9ff; text-decoration:underline; cursor:pointer}
+    .footer{font-size:12px; color:var(--muted); text-align:center; padding:10px}
+
+    .yt-grid{display:grid; gap:12px}
+    @media(min-width:900px){ .yt-grid{grid-template-columns: 1fr 1fr;} }
+    .yt-card{background:#072c35; border:1px solid #2d5460; border-radius:12px; padding:10px}
+    .yt-card iframe{width:100%; aspect-ratio:16/9; border:0; border-radius:8px}
+    .yt-card .thumb{position:relative; cursor:pointer}
+    .yt-card .thumb img{width:100%; display:block; border-radius:8px}
+    .yt-card .thumb .playbtn{position:absolute; inset:0; display:grid; place-items:center; font-size:48px; line-height:1; color:#eaf7f6; text-shadow:0 4px 20px rgba(0,0,0,.6);}
+    .yt-card .thumb::after{content:''; position:absolute; inset:0; border-radius:8px; background:linear-gradient(transparent, rgba(0,0,0,.25));}
+
+    /* ---- Modal player ---- */
+    .modal{position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; z-index:10000}
+    .modal.show{display:flex}
+    .modal .box{width:min(960px,92vw); background:#06232b; border:1px solid #274d59; border-radius:16px; padding:12px; box-shadow:var(--shadow)}
+    .modal .head{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px}
+    .modal iframe{width:100%; aspect-ratio:16/9; border:0; border-radius:12px}
+  </style>
+</head>
+<body>
+  <div class="sand-band"></div>
+  <div class="app">
+    <!-- Left: Course Map -->
+    <aside class="left panel">
+      <div class="brandbar">
+        <div class="logo" title="ICT Sniper • Gamified">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="9" stroke="url(#g)" stroke-width="1.5"/>
+            <path d="M12 3v6M12 21v-6M3 12h6M21 12h-6" stroke="#a8f3ff" stroke-width="1.2"/>
+            <defs><linearGradient id="g" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#10b981"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs>
+          </svg>
+          <div>
+            <div style="font-weight:900">ICT Sniper • Play‑to‑Learn</div>
+            <div class="tag">Green • Ocean Blue • Sand</div>
+          </div>
+        </div>
+        <div class="xp" title="Your XP across modules">
+          <div class="bar"><div class="fill" id="xpFill"></div></div>
+          <div class="val" id="xpVal">0 XP</div>
+        </div>
+      </div>
+
+      <div class="modlist" id="moduleList"></div>
+
+      <div class="card" style="margin:12px">
+        <div style="font-weight:800; margin-bottom:6px">Achievements</div>
+        <div id="achievements"></div>
+      </div>
+
+      <div class="footer">© 2025 • Educational use only. Not financial advice.</div>
+    </aside>
+
+    <!-- Right: Lesson + Interactions -->
+    <main class="right panel">
+      <div class="toolbar">
+        <button id="btnPrev" title="Previous module">← Prev</button>
+        <button id="btnNext" title="Next module">Next →</button>
+        <span class="spacer"></span>
+        <a class="pill badge" href="#syllabus" id="btnSyllabus">Syllabus</a>
+        <span class="pill" id="progressPill">Progress: 0%</span>
+        <button id="btnReset" title="Reset all progress">Reset</button>
+        <button id="btnExport" title="Export your progress to a .json file">Export</button>
+        <button id="btnImport" title="Import a .json file to restore progress">Import</button>
+        <input id="fileImport" type="file" accept="application/json" style="display:none"/>
+      </div>
+
+      <section class="content" id="content">
+        <!-- Dynamic -->
+      </section>
+    </main>
+  </div>
+
+  <!-- In‑Course Video Modal -->
+  <div id="videoModal" class="modal" aria-hidden="true">
+    <div class="box">
+      <div class="head">
+        <div class="muted">Playing inside course</div>
+        <div style="display:flex; gap:8px; align-items:center">
+          <a id="openOnYT" class="pill" target="_blank" rel="noopener">Open on YouTube</a>
+          <button class="pill" id="closeModal">Close</button>
+        </div>
+      </div>
+      <iframe id="modalPlayer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen title="YouTube player"></iframe>
+      <div id="modalFallback" class="notice" style="display:none; margin-top:8px">If playback doesn’t start here, your environment likely blocks third‑party iframes. Use <b>Open on YouTube</b> above, or save <code>index.html</code> locally and open it in your browser / deploy it to Netlify or Vercel.</div>
+    </div>
+  </div>
+
+  <script>
+    /* ================================================================
+      ICT Sniper — Advanced single-file app
+      - Copy → paste → open in browser. No build, no deps.
+      - Router (#m2:quiz), video embeds with modal + fallback, auto-sequencing after quiz.
+      - Progress saved in localStorage with export/import.
+    ================================================================= */
+
+    // ---------- Course Definition (Sniper-focused) ----------
+    const COURSE = [
+      { id:'m1', title:'Sniper Orientation • Risk & Killzones', xp:60,
+        goal:'Understand Sniper ethos, risk discipline, and when to hunt (killzones).',
+        videos:['qstxYesCTQk','yHBMkm6VXJU'],
+        content:`
+          <p><b>Mission:</b> Sniper = precision + patience. You hunt <i>time + liquidity</i>. We trade the <b>session windows</b>, not boredom.</p>
+          <div class="grid cols-2">
+            <div class="card">
+              <h3>Core ideas</h3>
+              <ul>
+                <li><b>Risk:</b> 0.25–1.0% per trade. Fixed $ risk until the data sings.</li>
+                <li><b>Killzones:</b> London (expansion) • New York AM (continuation/reversal) • PM (retracement).</li>
+                <li><b>ICT focus:</b> price seeks <b>liquidity</b> and rebalances <b>imbalances</b>.</li>
+              </ul>
+              <div class="notice">Tip: No killzone = no trade. Screenshots count, FOMO doesn’t.</div>
+            </div>
+            <div class="card">
+              <h3>Navigating this app</h3>
+              <ul>
+                <li>Go to <a class="link" data-go="videos">Videos</a> to review Sniper videos.</li>
+                <li>Use <a class="link" data-go="check">Checklist</a> and mark items as you do them.</li>
+                <li>Pass the <a class="link" data-go="quiz">Quiz</a> (≥70%) to unlock the next module.</li>
+              </ul>
+            </div>
+          </div>
+        `,
+        checklist:[
+          'Set fixed $ risk (≤ 1%).',
+          'Choose instrument + entry timeframe (e.g., 15m).',
+          'Block your killzones on calendar for the week.',
+          'Create a journal template (hypothesis → entry → management → exit → lesson).'
+        ],
+        quiz:[
+          {q:'Sniper trades prioritize…', c:['Indicators','Time + Liquidity','24/7 scalps','News spikes only'], a:1, e:'Time (killzones) + liquidity narrative is the Sniper backbone.'},
+          {q:'Starter risk per trade should usually be…', c:['3–5%','1–2%','0.25–1.0%','Whatever feels right'], a:2, e:'Tiny risk until your stats justify otherwise.'}
+        ]
+      },
+      { id:'m2', title:'Structure • BOS / CHOCH (Sniper Rules)', xp:80,
+        goal:'Read swing structure, define control, and align bias.',
+        videos:['LifG37ky-Rg'],
+        content:`<p>Trend clarity before entries. <b>BOS</b> confirms continuation; <b>CHOCH</b> hints at reversal. If you can’t label 5 swings cleanly, step away.</p>
+        <div class="notice">Write a one‑sentence bias for your killzone. If price invalidates it, you stop hunting.</div>`,
+        checklist:['Label last 5 swings (HH/HL/LL/LH).','Mark most recent BOS & CHOCH with timestamps.','Write one‑sentence session bias.'],
+        quiz:[
+          {q:'A BOS in an uptrend is a break of…', c:['Prior swing high','Prior swing low','Open','Random wick'], a:0, e:'Continuation takes out the prior swing high.'},
+          {q:'CHOCH usually signals…', c:['Continuation','Reversal risk','Lunch','News impact only'], a:1, e:'First sign that control may be shifting.'}
+        ]
+      },
+      { id:'m3', title:'Liquidity Pools • Sniper Maps', xp:90,
+        goal:'Map equal highs/lows, PDH/PDL, session highs/lows, and figure levels.',
+        videos:['AzHBXw3bNfM'],
+        content:`<p>Price raids resting orders. Equal highs/lows, PDH/PDL, and session extremes are <b>magnets</b>. Combine the map with killzone timing.</p>`,
+        checklist:['Mark PDH/PDL and session extremes.','Highlight equal highs/lows inside your killzone range.','Define raid targets for each side.'],
+        quiz:[
+          {q:'Stops above equal highs are typically…', c:['Sell stops','Buy stops','Limits','Nothing special'], a:1, e:'Shorts place buy stops above equal highs.'},
+          {q:'A quick raid + snap back =', c:['Fair value','Liquidity sweep','Retracement only','Accumulation'], a:1, e:'Classic stop‑run behavior.'}
+        ]
+      },
+      { id:'m4', title:'Displacement • Fair Value Gaps (FVG)', xp:100,
+        goal:'Identify displacement and the FVG that price often re‑visits.',
+        videos:['J2C9vd4-awI'],
+        content:`<p>Strong impulse creates <b>imbalance</b>. Sniper waits for price to return to the <b>FVG</b> (wick‑to‑wick gap across 3 candles) in line with HTF bias.</p>`,
+        checklist:['Find 3 valid FVGs formed on displacement.','Note if price later returned and where it reacted.','Tag HTF bias at the FVG formation time.'],
+        quiz:[
+          {q:'An FVG is defined by…', c:['Body gaps','Indicators','Wick gap across 3 candles','Time only'], a:2, e:'Classical ICT: wick‑to‑wick void across a 3‑candle sequence.'},
+          {q:'Quality FVGs align with…', c:['Random hours','HTF bias + killzone','Only Asia','RSI'], a:1, e:'Context filters noise.'}
+        ]
+      },
+      { id:'m5', title:'Order Blocks • Breakers • Mitigation', xp:110,
+        goal:'Use the last opposing candle that caused BOS; note when it flips (breaker).',
+        videos:['cMQKz7I9-Qs'],
+        content:`<p><b>OB:</b> last down candle before an up‑move that <b>broke structure</b> (and vice versa). Price often revisits to mitigate.</p>`,
+        checklist:['Mark 2 OBs that directly caused a BOS.','Record if price returned for mitigation.','Identify one breaker and explain the failure.'],
+        quiz:[
+          {q:'Bullish OB is typically…', c:['Last red candle pre‑BOS up','Any green candle','Doji only','After BOS'], a:0, e:'It’s the origin of the BOS up.'},
+          {q:'A breaker is…', c:['OB that held','Failed OB that flips role','Support line','Liquidity sweep'], a:1, e:'When the prior OB fails and acts as a flip level.'}
+        ]
+      },
+      { id:'m6', title:'OTE Entries • Judas Swing • Session Model', xp:130,
+        goal:'Confluence the 62–79% OTE with FVG/OB + liquidity raid inside killzone.',
+        videos:['J_7v2i3ogwk'],
+        content:`<p><b>OTE:</b> 62–79% retrace of the impulse leg that made the BOS. Sniper often waits for a <b>Judas swing</b> (early fake move) then takes the OTE back into narrative.</p>`,
+        checklist:['Draw fib on the BOS impulse leg.','Plan entry only in 62–79% zone + confluence.','Define SL (beyond swing/OB) + partials at 1R/2R + session target.'],
+        quiz:[
+          {q:'OTE window is…', c:['38–50%','50–61.8%','62–79%','80–100%'], a:2, e:'Classical Sniper OTE.'},
+          {q:'Judas swing refers to…', c:['Midday drift','An early trap move','News spike','Asia range'], a:1, e:'The early trap before the real move.'}
+        ]
+      },
+      { id:'m7', title:'Management • Data • Final Exam', xp:140,
+        goal:'Codify management, run your data, pass the final, graduate.',
+        videos:['rpowqxnrU_E'],
+        content:`<p>Rules aren’t real until your <b>numbers</b> back them. Keep hours identical in backtests. Track win%, avg R, drawdown, time‑in‑trade.</p><div class="notice">Consistency is a system, not a feeling.</div>`,
+        checklist:['Complete 20 sample trades following the rules exactly.','Compute win% and avg R; write 5‑bullet ruleset.','Sit the final exam (≥70%).'],
+        quiz:[
+          {q:'An edge is proven by…', c:['Confidence','Data','YouTube','Luck'], a:1, e:'If it’s not in the spreadsheet, it’s not real.'},
+          {q:'Backtests must keep…', c:['Same hours & rules','Random timings','Instruments daily shuffle','Dynamic risk'], a:0, e:'Only one variable at a time.'},
+          {q:'Graduation criteria should include…', c:['Win% only','Avg R only','Win% + avg R + drawdown profile','Vibes'], a:2, e:'Holistic stats keep you honest.'}
+        ]
+      }
+    ];
+
+    const ACHIEVEMENTS = [
+      { id:'a1', name:'Dialed‑In', desc:'Complete Module 1 checklist', xp:40 },
+      { id:'a2', name:'Structure Sniper', desc:'Pass Module 2 quiz', xp:50 },
+      { id:'a3', name:'Gap Hunter', desc:'Perfect score on Module 4 quiz', xp:80 },
+      { id:'a4', name:'Twenty Tagged', desc:'Confirm 20 logged sample trades', xp:140 },
+      { id:'a5', name:'Initiated', desc:'Pass Final Exam (Module 7)', xp:180 },
+    ];
+
+    // ------------------- App State -------------------
+    const STORAGE_KEY = 'ict_sniper_v4';
+    const state = loadState() || { active: COURSE[0].id, xp:0, modules:{}, achievements:{} };
+    COURSE.forEach(m=>{
+      if(!state.modules[m.id]) state.modules[m.id] = { checks:new Array(m.checklist.length).fill(false), quizBest:0, passed:false, videos:(m.videos||[]) };
+    });
+
+    // ------------------- DOM refs -------------------
+    const moduleList = document.getElementById('moduleList');
+    const content = document.getElementById('content');
+    const xpFill = document.getElementById('xpFill');
+    const xpVal = document.getElementById('xpVal');
+    const achievementsEl = document.getElementById('achievements');
+    const progressPill = document.getElementById('progressPill');
+    const modal = document.getElementById('videoModal');
+    const modalPlayer = document.getElementById('modalPlayer');
+    const closeModalBtn = document.getElementById('closeModal');
+    const openOnYT = document.getElementById('openOnYT');
+    const modalFallback = document.getElementById('modalFallback');
+
+    // ------------------- Router -------------------
+    function setHash(modId, tab){ const t = tab || 'learn'; if(location.hash !== '#'+modId+':'+t) location.hash = '#'+modId+':'+t; }
+    function parseHash(){ const h = location.hash.replace('#',''); if(!h) return {mod: state.active, tab:'learn'}; const [mod, tab='learn'] = h.split(':'); return {mod, tab}; }
+    window.addEventListener('hashchange', ()=>{ const {mod, tab} = parseHash(); if(mod==='syllabus'){ renderSyllabus(); return; } if(COURSE.find(x=>x.id===mod)) { state.active = mod; saveState(); renderAll(tab); } });
+
+    // ------------------- Renderers -------------------
+    function renderAll(forceTab){ renderXP(); renderModules(); renderActiveModule(forceTab); renderAchievements(); }
+    function renderXP(){ const cap = 1500; const pct = Math.min(100, Math.round((state.xp/cap)*100)); xpFill.style.width = pct + '%'; xpVal.textContent = state.xp + ' XP'; }
+    function moduleUnlocked(i){ if(i===0) return true; const prev = COURSE[i-1]; const s = state.modules[prev.id]; const allChecked = s.checks.every(Boolean); return allChecked && s.quizBest >= Math.ceil(prev.quiz.length*0.7); }
+
+    function renderModules(){ moduleList.innerHTML = ''; COURSE.forEach((m,i)=>{ const unlocked = moduleUnlocked(i); const item = document.createElement('div'); item.className = 'mod' + (state.active===m.id?' active':'') + (unlocked?'':' locked'); item.setAttribute('data-module', m.id); item.onclick = ()=>{ if(unlocked){ state.active = m.id; saveState(); setHash(m.id,'learn'); renderAll('learn'); } }; item.innerHTML = `
+          <div class="badge">${iconScope()}</div>
+          <div class="txt">
+            <div class="title">${i+1}. ${m.title}</div>
+            <div class="sub">${m.goal}</div>
+          </div>
+          <div class="pill">${m.xp} XP</div>
+        `; moduleList.appendChild(item); }) }
+
+    function computeOverallProgress(){ let done=0,total=0; COURSE.forEach(m=>{ const s = state.modules[m.id]; total += m.checklist.length + 1; done += s.checks.filter(Boolean).length; if(s.quizBest >= Math.ceil(m.quiz.length*0.7)) done++; }); return Math.round((done/total)*100); }
+
+    function renderActiveModule(forceTab){ const m = COURSE.find(x=>x.id===state.active); if(!m){ renderSyllabus(); return; } const s = state.modules[m.id]; const idx = COURSE.findIndex(x=>x.id===m.id); progressPill.textContent = 'Progress: '+computeOverallProgress()+'%'; content.innerHTML = `
+        <div class="card">
+          <div style="display:flex; align-items:flex-start; gap:14px; justify-content:space-between">
+            <div>
+              <h2>${idx+1}. ${m.title}</h2>
+              <div class="muted">Goal: ${m.goal}</div>
+            </div>
+            <div class="pill">Module XP: ${m.xp}</div>
+          </div>
+          <div class="progress" style="margin-top:10px"><div style="width:${moduleProgress(m.id)}%"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="tabs">
+            <div class="tab" data-tab="learn">Learn</div>
+            <div class="tab" data-tab="videos">Videos</div>
+            <div class="tab" data-tab="check">Checklist</div>
+            <div class="tab" data-tab="quiz">Quiz</div>
+            <div class="tab" data-tab="notes">Notes</div>
+          </div>
+          <div id="tabContent"></div>
+        </div>
+
+        <div class="card">
+          <div class="next-cta">
+            <button class="pill" data-go="check">Go to Checklist</button>
+            <button class="pill" data-go="quiz">Start Quiz</button>
+            <span class="muted">(J/K to navigate • L=Quiz • C=Checklist • V=Videos • N=Notes)</span>
+          </div>
+        </div>`;
+
+      const tabs = content.querySelectorAll('.tab'); tabs.forEach(t=> t.addEventListener('click', ()=>{ tabs.forEach(x=>x.classList.remove('active')); t.classList.add('active'); renderTab(t.dataset.tab, m, s); setHash(m.id, t.dataset.tab); }));
+      const desired = forceTab || parseHash().tab || 'learn'; const tabEl = Array.from(tabs).find(x=>x.dataset.tab===desired) || tabs[0]; tabEl.click();
+      content.querySelectorAll('[data-go]').forEach(el=> el.addEventListener('click', ()=>{ const t = el.getAttribute('data-go'); const target = Array.from(tabs).find(x=>x.dataset.tab===t); if(target) target.click(); }));
+      document.getElementById('btnPrev').onclick = ()=> go(-1); document.getElementById('btnNext').onclick = ()=> go(1);
+      function go(d){ const i = COURSE.findIndex(x=>x.id===state.active); const j = Math.min(COURSE.length-1, Math.max(0, i+d)); if(i===j) return; if(d>0 && !moduleUnlocked(j)) return; state.active = COURSE[j].id; saveState(); setHash(state.active,'learn'); renderAll('learn'); window.scrollTo({top:0,behavior:'smooth'}); }
+    }
+
+    function renderSyllabus(){ const list = COURSE.map((m,i)=>`<li style="margin:8px 0">
+        <b>${i+1}. ${m.title}</b> — ${m.goal}
+        <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap">
+          <a class="pill" href="#${m.id}:learn">Learn</a>
+          <a class="pill" href="#${m.id}:videos">Videos</a>
+          <a class="pill" href="#${m.id}:check">Checklist</a>
+          <a class="pill" href="#${m.id}:quiz">Quiz</a>
+          <a class="pill" href="#${m.id}:notes">Notes</a>
+        </div>
+      </li>`).join(''); content.innerHTML = `<div class="card"><h2>Course Syllabus</h2><p class="muted">Jump anywhere in the Sniper track.</p></div><div class="card"><ol>${list}</ol></div>`; if(location.hash !== '#syllabus') location.hash = '#syllabus'; }
+
+    function moduleProgress(id){ const m = COURSE.find(x=>x.id===id); const s = state.modules[id]; const total = m.checklist.length + 1; const done = s.checks.filter(Boolean).length + (s.quizBest >= Math.ceil(m.quiz.length*0.7)?1:0); return Math.round((done/total)*100); }
+
+    function renderTab(name, m, s){ const host = document.getElementById('tabContent'); if(name==='learn'){ host.innerHTML = m.content + `<div style="margin-top:12px"><a class="link" data-go="videos">Jump to Videos</a> • <a class="link" data-go="check">Open Checklist</a> • <a class="link" data-go="quiz">Take Quiz</a></div>`; linkGo(host); return; }
+      if(name==='videos'){ const list = s.videos || []; host.innerHTML = `<div class="notice">If you see <b>\"This content is blocked\"</b>, your environment is sandboxed. Click <b>Open on YouTube</b> under any video, or run <code>index.html</code> locally / deploy it to Netlify or Vercel.</div><div style="display:flex; gap:8px; margin-bottom:10px"><input id="ytInput" placeholder="Paste YouTube URL or 11‑char ID" style="flex:1; padding:10px; border-radius:10px; border:1px solid #2d5460; background:#072f3a; color:var(--text)"><button id="addVideo">Add Video</button></div><div class="yt-grid" id="ytGrid"></div>`; const grid = host.querySelector('#ytGrid'); const renderVideos = ()=>{ grid.innerHTML = list.map((id,i)=> `<div class="yt-card"><div class="thumb" data-play="${id}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="YouTube thumbnail"><div class="playbtn">▶</div></div><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px"><button class="pill" data-play="${id}">Play here</button><a class="pill" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">Open on YouTube</a><label style="display:flex; gap:6px; align-items:center"><input type="checkbox" data-i="${i}" ${isWatched(m.id,id)?'checked':''}/> Mark watched</label><button data-del="${i}" class="pill">Remove</button></div></div>`).join(''); grid.querySelectorAll('[data-play]').forEach(btn=> btn.addEventListener('click', ()=> openVideoModal(btn.getAttribute('data-play')))); grid.querySelectorAll('input[type=checkbox]').forEach(ch=> ch.addEventListener('change', (e)=>{ const i = +e.target.dataset.i; const vid = list[i]; setWatched(m.id, vid, e.target.checked); if(e.target.checked) gainXP(5), saveState(), renderXP(); })); grid.querySelectorAll('button[data-del]').forEach(btn=> btn.addEventListener('click', ()=>{ list.splice(+btn.dataset.del,1); s.videos = list; saveState(); renderTab('videos', m, s); })); }; renderVideos(); host.querySelector('#addVideo').onclick = ()=>{ const url = host.querySelector('#ytInput').value.trim(); const id = parseYouTubeID(url); if(!id) return alert('Invalid YouTube URL/ID'); if(!list.includes(id)) list.push(id); s.videos = list; saveState(); host.querySelector('#ytInput').value=''; renderVideos(); }; return; }
+      if(name==='check'){ host.innerHTML = `<ul class="checklist">${m.checklist.map((t,i)=>`<li><input type="checkbox" ${s.checks[i]? 'checked':''} data-i="${i}" /><div>${t}</div></li>`).join('')}</ul>`; host.querySelectorAll('input[type=checkbox]').forEach(ch=> ch.addEventListener('change', (e)=>{ const i = +e.target.dataset.i; s.checks[i] = e.target.checked; if(e.target.checked) gainXP(5); saveState(); renderAll('check'); })); return; }
+      if(name==='quiz'){ const best = s.quizBest; host.innerHTML = `<div class="quiz">${m.quiz.map((q,qi)=>`<div class="q"><div><b>Q${qi+1}.</b> ${q.q}</div>${q.c.map((opt,ci)=>`<label class="choice"><input type="radio" name="q${qi}" value="${ci}"/> <span>${opt}</span></label>`).join('')}<div class="muted" style="display:none"></div></div>`).join('')}<button id="submitQuiz">Submit</button><span class="pill" style="margin-left:8px">Best: ${best}/${m.quiz.length}</span></div>`; document.getElementById('submitQuiz').onclick = ()=>{ let score=0; host.querySelectorAll('.q').forEach((node,qi)=>{ const sel = node.querySelector('input[type=radio]:checked'); const exp = node.querySelector('.muted'); const correct = m.quiz[qi].a; const all = node.querySelectorAll('.choice'); all.forEach((c,ci)=>{ c.classList.remove('correct','wrong'); if(ci===correct) c.classList.add('correct'); }); if(sel){ const val = +sel.value; if(val===correct) score++; else node.querySelectorAll('.choice')[val].classList.add('wrong'); } exp.style.display='block'; exp.textContent = 'Why: ' + m.quiz[qi].e; }); s.quizBest = Math.max(s.quizBest, score); const pass = score >= Math.ceil(m.quiz.length*0.7); if(pass && !s.passed){ s.passed=true; gainXP(m.xp); toast('Module passed! XP awarded.'); checkAchievementHooks(m.id, score); sequenceNextOrChecklist(m.id); } else if(pass){ toast('Passed. Complete checklist (if any) to unlock next.'); sequenceNextOrChecklist(m.id); } else toast('Score: '+score+'/'+m.quiz.length+' • Try again'); saveState(); renderAll('quiz'); }; return; }
+      if(name==='notes'){ const key = 'notes_'+m.id; const val = localStorage.getItem(key) || ''; host.innerHTML = `<textarea id="notes" style="width:100%; height:260px; padding:12px; border-radius:12px; border:1px solid #2d5460; background:#072f3a; color:var(--text)">${val}</textarea><div style="margin-top:8px; display:flex; gap:8px"><button id="saveNotes">Save Notes</button><div class="muted">Notes are stored locally in your browser.</div></div>`; host.querySelector('#saveNotes').onclick = ()=>{ const v = host.querySelector('#notes').value; localStorage.setItem(key, v); toast('Saved'); }; return; }
+    }
+
+    function linkGo(scope){ scope.querySelectorAll('.link[data-go]').forEach(a=> a.addEventListener('click', ()=>{ const t=a.getAttribute('data-go'); const tab=document.querySelector('.tab[data-tab="'+t+'"]'); if(tab) tab.click(); })); }
+
+    function sequenceNextOrChecklist(moduleId){ const i = COURSE.findIndex(x=>x.id===moduleId); const s = state.modules[moduleId]; const checklistDone = s.checks.every(Boolean); if(!checklistDone){ setTimeout(()=>{ const tab=document.querySelector('.tab[data-tab="check"]'); if(tab) tab.click(); toast('Finish the checklist to unlock next.'); }, 300); return; } const j = i+1; if(j<COURSE.length && moduleUnlocked(j)) setTimeout(()=>{ state.active = COURSE[j].id; saveState(); setHash(state.active,'learn'); renderAll('learn'); toast('Next module unlocked → '+COURSE[j].title); window.scrollTo({top:0,behavior:'smooth'}); }, 900); if(j>=COURSE.length){ setTimeout(()=>{ courseCompleteBanner(); }, 600); } }
+
+    function courseCompleteBanner(){ const div = document.createElement('div'); div.className='card'; div.innerHTML = `<h3>🎓 Course Complete</h3><p>You cleared the Sniper track. Export your progress JSON and flex responsibly.</p>`; content.prepend(div); }
+
+    function renderAchievements(){ achievementsEl.innerHTML = ''; ACHIEVEMENTS.forEach(a=>{ const got = !!state.achievements[a.id]; const el = document.createElement('div'); el.className = 'achv' + (got?'':' locked'); el.innerHTML = `<div class="ico">${got? iconTrophy(): iconLock()}</div><div><div style="font-weight:800">${a.name}</div><div class="muted">${a.desc} ${got? '— +'+a.xp+' XP':''}</div></div>`; achievementsEl.appendChild(el); }) }
+
+    // ------------------- Videos: helpers -------------------
+    function parseYouTubeID(url){ try{ if(/^[a-zA-Z0-9_-]{11}$/.test(url)) return url; const u = new URL(url); if(u.hostname.includes('youtu.be')) return u.pathname.slice(1); if(u.searchParams.get('v')) return u.searchParams.get('v'); const p = u.pathname.split('/').filter(Boolean); const ix = p.findIndex(x=>['embed','shorts'].includes(x)); if(ix>-1 && p[ix+1]) return p[ix+1]; }catch(e){ return null } return null; }
+    function isWatched(modId, vid){ try{ const key='watched_'+modId; const arr=JSON.parse(localStorage.getItem(key)||'[]'); return arr.includes(vid); }catch(e){ return false } }
+    function setWatched(modId, vid, on){ const key='watched_'+modId; const arr=JSON.parse(localStorage.getItem(key)||'[]'); const i = arr.indexOf(vid); if(on && i===-1) arr.push(vid); if(!on && i>-1) arr.splice(i,1); localStorage.setItem(key, JSON.stringify(arr)); }
+
+    // ------------------- Modal Player -------------------
+    function openVideoModal(id){ try{ modalPlayer.src = 'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&modestbranding=1'; openOnYT.href = 'https://www.youtube.com/watch?v='+id; modal.classList.add('show'); modal.setAttribute('aria-hidden','false'); modalFallback.style.display = 'block'; }catch(e){ window.open('https://www.youtube.com/watch?v='+id, '_blank'); } }
+    closeModalBtn.addEventListener('click', ()=>{ modalPlayer.src=''; modal.classList.remove('show'); modal.setAttribute('aria-hidden','true'); modalFallback.style.display='none'; });
+    modal.addEventListener('click', (e)=>{ if(e.target===modal){ closeModalBtn.click(); } });
+
+    // ------------------- XP & Achievements -------------------
+    function gainXP(n){ state.xp += n; }
+    function checkAchievementHooks(moduleId, score){ if(moduleId==='m1'){ const m = state.modules['m1']; if(m.checks.every(Boolean)) unlock('a1'); } if(moduleId==='m2' && score>=Math.ceil(COURSE[1].quiz.length*0.7)) unlock('a2'); if(moduleId==='m4' && score===COURSE[3].quiz.length) unlock('a3'); if(moduleId==='m7' && score>=Math.ceil(COURSE[6].quiz.length*0.7)) unlock('a5'); }
+    function unlock(id){ if(state.achievements[id]) return; state.achievements[id]=true; const a=ACHIEVEMENTS.find(x=>x.id===id); gainXP(a.xp); toast('Achievement unlocked: '+a.name+' (+'+a.xp+' XP)'); }
+
+    // Manual unlock for a4
+    window.addEventListener('keydown', (e)=>{ if(e.key==='u'){ promptA4(); } });
+    function promptA4(){ if(state.achievements['a4']) return toast('Already unlocked.'); const ok=confirm('Have you completed and documented 20 sample trades following your rules?'); if(ok){ unlock('a4'); saveState(); renderAll(); }}
+
+    // ------------------- Storage -------------------
+    function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function loadState(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)); }catch(e){ return null } }
+
+    // ------------------- UX helpers -------------------
+    function toast(msg){ const t=document.createElement('div'); t.textContent=msg; t.style.cssText='position:fixed; right:18px; bottom:18px; background:#08303b; color:#fff; padding:10px 14px; border:1px solid #2d5460; border-radius:12px; box-shadow: var(--shadow); z-index:9999'; document.body.appendChild(t); setTimeout(()=> t.remove(), 2200); }
+    function iconScope(){ return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="#7be3ff"/><path d="M12 3v6M12 21v-6M3 12h6M21 12h-6" stroke="#10b981"/></svg>` }
+    function iconTrophy(){ return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 21h8" stroke="#ffe8b6"/><path d="M12 17a5 5 0 0 0 5-5V4H7v8a5 5 0 0 0 5 5Z" stroke="#ffe8b6"/><path d="M19 7h2a 2 2 0 0 1 0 4h-2M5 7H3a2 2 0 0 0 0 4h 2" stroke="#fff3cf"/></svg>` }
+    function iconLock(){ return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="10" width="16" height="10" rx="2" stroke="#a7c4c9"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#a7c4c9"/></svg>` }
+
+    // ------------------- Toolbar actions -------------------
+    document.getElementById('btnReset').onclick = ()=>{ if(confirm('Reset all progress?')){ localStorage.removeItem(STORAGE_KEY); location.reload(); } }
+    document.getElementById('btnExport').onclick = ()=>{ const blob=new Blob([JSON.stringify(state,null,2)], {type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='ict-sniper-progress.json'; a.click(); URL.revokeObjectURL(url); }
+    document.getElementById('btnImport').onclick = ()=> document.getElementById('fileImport').click();
+    document.getElementById('fileImport').addEventListener('change', (e)=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const obj=JSON.parse(r.result); localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); location.reload(); }catch(err){ alert('Invalid file'); } }; r.readAsText(f); })
+
+    // Syllabus button
+    document.getElementById('btnSyllabus').onclick = (e)=>{ e.preventDefault(); renderSyllabus(); };
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e)=>{ const i = COURSE.findIndex(x=>x.id===state.active); if(e.key==='k' || e.key==='ArrowRight'){ if(moduleUnlocked(i+1)) { state.active = COURSE[Math.min(i+1, COURSE.length-1)].id; saveState(); setHash(state.active,'learn'); renderAll('learn'); } } if(e.key==='j' || e.key==='ArrowLeft'){ state.active = COURSE[Math.max(i-1,0)].id; saveState(); setHash(state.active,'learn'); renderAll('learn'); } if(e.key.toLowerCase()==='l'){ const tab=document.querySelector('.tab[data-tab="quiz"]'); if(tab) tab.click(); } if(e.key.toLowerCase()==='c'){ const tab=document.querySelector('.tab[data-tab="check"]'); if(tab) tab.click(); } if(e.key.toLowerCase()==='v'){ const tab=document.querySelector('.tab[data-tab="videos"]'); if(tab) tab.click(); } if(e.key.toLowerCase()==='n'){ const tab=document.querySelector('.tab[data-tab="notes"]'); if(tab) tab.click(); } });
+
+    // ------------------- Init -------------------
+    function initFromHash(){ const {mod, tab} = parseHash(); if(mod==='syllabus'){ renderSyllabus(); return; } if(COURSE.find(x=>x.id===mod)) state.active = mod; renderAll(tab); }
+    initFromHash();
+  </script>
+</body>
+</html>
